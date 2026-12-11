@@ -20,10 +20,11 @@ from adafruit_lsm6ds.lsm6dsox import LSM6DSOX as LSM6DS
 from adafruit_lis3mdl import LIS3MDL
 from git import Repo
 from picamera2 import Picamera2
+import math
 
 #VARIABLES
 THRESHOLD = 15      #Any desired value from the accelerometer
-REPO_PATH = ""     #Your github repo path: ex. /home/pi/FlatSatChallenge
+REPO_PATH = "/home/pi/Flat-Sat-BACC"     #Your github repo path: ex. /home/pi/FlatSatChallenge
 FOLDER_PATH = "/images"   #Your image folder path in your GitHub repo: ex. /Images
 
 #imu and camera initialization
@@ -31,6 +32,9 @@ i2c = board.I2C()
 accel_gyro = LSM6DS(i2c)
 mag = LIS3MDL(i2c, address=0x1E)
 picam2 = Picamera2()
+picam2.configure(picam2.create_still_configuration())  # choose still photo settings
+picam2.start() # turn the camera on
+time.sleep(2) # let exposure and white balance settle
 
 
 def git_push():
@@ -70,15 +74,20 @@ def take_photo():
     Replace psuedocode with your own code.
     """
     while True:
-        accelx, accely, accelz = accel_gyro.acceleration
 
-        #CHECKS IF READINGS ARE ABOVE THRESHOLD
-            #PAUSE
-            #name = ""     #First Name, Last Initial  ex. MasonM
+        accelx, accely, accelz = accel_gyro.acceleration
+        net_accel = math.sqrt(accelx**2 + accely**2 + accelz**2)
+
+        if net_accel > THRESHOLD:
+            time.sleep(0.1)  # pause for 0.1 seconds to avoid overwhelming the IMU
+            name = "DavidS"
             #TAKE PHOTO
+            picam2.capture_file(img_gen(name))
             #PUSH PHOTO TO GITHUB
-        
-        #PAUSE
+            git_push()
+
+        time.sleep(0.1)
+
 
 
 def main():
